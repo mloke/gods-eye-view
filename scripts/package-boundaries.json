@@ -268,8 +268,10 @@
       "server/providers/regional/query.js",
       "server/providers/regional/weather-effects.js",
       "server/providers/regional/weather-grid.js",
+      "server/providers/regional/weather-radar.js",
       "server/providers/regional/weather.js",
       "src/data/regionalModel.js",
+      "src/layers/weather/radar.js",
       "src/layers/weather/records.js",
       "src/nominatimGeocode.js",
       "src/sources/httpBody.js",
@@ -875,8 +877,10 @@
   "weather": {
     "exports": ["./layers/weather"],
     "modules": [
+      "src/layers/weather/goes.js",
       "src/layers/weather/index.js",
       "src/layers/weather/model.js",
+      "src/layers/weather/radar.js",
       "src/layers/weather/source.js",
       "src/layers/weather/records.js",
       "src/data/inputOwnership.js",
@@ -1514,8 +1518,10 @@
       "src/layers/earthquakes/index.js",
       "src/layers/earthquakes/model.js",
       "src/layers/earthquakes/source.js",
+      "src/layers/weather/goes.js",
       "src/layers/weather/index.js",
       "src/layers/weather/model.js",
+      "src/layers/weather/radar.js",
       "src/layers/weather/source.js",
       "src/layers/sdpd/index.js",
       "src/layers/sdpd/model.js",
@@ -2113,8 +2119,10 @@
       "src/layers/earthquakes/index.js",
       "src/layers/earthquakes/model.js",
       "src/layers/earthquakes/source.js",
+      "src/layers/weather/goes.js",
       "src/layers/weather/index.js",
       "src/layers/weather/model.js",
+      "src/layers/weather/radar.js",
       "src/layers/weather/source.js",
       "src/layers/sdpd/index.js",
       "src/layers/sdpd/model.js",
@@ -2618,7 +2626,11 @@
   },
   "weather-source": {
     "exports": ["./layers/weather/source"],
-    "modules": ["src/layers/weather/records.js", "src/layers/weather/source.js"],
+    "modules": [
+      "src/layers/weather/radar.js",
+      "src/layers/weather/records.js",
+      "src/layers/weather/source.js"
+    ],
     "external": []
   },
   "location-tags-source": {

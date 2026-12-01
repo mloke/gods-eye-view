@@ -159,6 +159,12 @@ export const DATA_CREDITS = [
       '<a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>',
   },
   {
+    key: 'goes-iem',
+    html:
+      'Live GOES satellite views: NOAA GOES via ' +
+      '<a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>',
+  },
+  {
     key: 'open-meteo',
     html:
       'Cockpit current conditions: ' +

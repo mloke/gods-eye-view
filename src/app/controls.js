@@ -41,7 +41,7 @@ export function createApplicationControls({
 
   // If no share link state, fly to the default startup location.
   if (!styleManager.hasShareState) {
-    loaderStatus.textContent = 'Flying to Petco Park, San Diego...';
+    loaderStatus.textContent = 'Flying to Home...';
     defer(flyToStartupLocation(viewer));
   } else {
     loaderStatus.textContent = 'Restoring shared view...';

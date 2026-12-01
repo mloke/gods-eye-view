@@ -1,10 +1,10 @@
 import * as Cesium from 'cesium';
 import { resolveCameraPitchDeg } from './cameraTiltPolicy.js';
 
-/** Default cold-start camera: Petco Park, San Diego. */
+/** Default cold-start camera: the saved Home place. */
 export const STARTUP_VIEW = Object.freeze({
-  lon: -117.1566,
-  lat: 32.7073,
+  lon: -117.14791,
+  lat: 32.7037,
   overviewHeightM: 25000,
   arrivalHeightM: 800,
   headingDeg: 10,
@@ -13,10 +13,10 @@ export const STARTUP_VIEW = Object.freeze({
 
 /**
  * Camera presets for notable locations.
- * Default startup uses Petco Park via flyToStartupLocation.
+ * Default startup uses Home via flyToStartupLocation.
  */
 export const CAMERA_PRESETS = {
-  petco: {
+  home: {
     destination: Cesium.Cartesian3.fromDegrees(
       STARTUP_VIEW.lon,
       STARTUP_VIEW.lat,
@@ -70,7 +70,7 @@ export function flyToPreset(viewer, presetName, duration = 3.0) {
 }
 
 /**
- * Set the camera over Petco Park on load with a cinematic fly-in.
+ * Set the camera over Home on load with a cinematic fly-in.
  * @returns {Function} Cancels the pending or active startup flight.
  */
 export function flyToStartupLocation(viewer) {

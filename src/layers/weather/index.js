@@ -1,5 +1,6 @@
 import * as Cesium from 'cesium';
 import { WEATHER_LAYER_ID } from './records.js';
+import { goesProducts, goesRefreshBucket, normalizeWeatherView, WEATHER_VIEWS } from './goes.js';
 import { RADAR_MAX_ZOOM } from './radar.js';
 
 export * from './model.js';
@@ -10,6 +11,7 @@ export { createWeatherSource } from './source.js';
 const RADAR_ALPHA = 0.78;
 const RADAR_HOLD_MS = 1200;
 const RADAR_FADE_MS = 280;
+const GOES_ALPHA = 1;
 
 function radarProvider(tileUrl) {
   return new Cesium.UrlTemplateImageryProvider({
@@ -42,6 +44,7 @@ export function createWeatherLayer({ source, overlayHost } = {}) {
   let _lastUpdate = null;
   let _lastError = null;
   let _enabled = false;
+  let _view = 'radar';
 
   function stopLoop() {
     _playGeneration += 1;
@@ -183,6 +186,37 @@ export function createWeatherLayer({ source, overlayHost } = {}) {
     startLoop();
   }
 
+  function installGoes(view) {
+    const product = goesProducts(view);
+    if (!product) return;
+    const bucket = goesRefreshBucket();
+    const signature = `${view}:${bucket}`;
+    if (signature === _signature && _layers.length === product.tiles.length) return;
+    clearFrames();
+    product.tiles.forEach((tile, index) => {
+      const providerOptions = {
+        url: `${tile.tileUrl}?v=${bucket}`,
+        maximumLevel: tile.maxZoom,
+        hasAlphaChannel: true,
+      };
+      if (index === 0) {
+        providerOptions.credit = new Cesium.Credit(
+          '<a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a> / NOAA GOES',
+          false,
+        );
+      }
+      const imagery = _viewer.imageryLayers.addImageryProvider(
+        new Cesium.UrlTemplateImageryProvider(providerOptions),
+      );
+      imagery.alpha = GOES_ALPHA;
+      imagery.show = true;
+      _layers.push(imagery);
+    });
+    _signature = signature;
+    _latestAt = null;
+    _viewer?.scene?.requestRender?.();
+  }
+
   const layer = {
     id: WEATHER_LAYER_ID,
     name: 'Weather',
@@ -207,7 +241,7 @@ export function createWeatherLayer({ source, overlayHost } = {}) {
       _enabled = true;
       overlayHost.clearSource(WEATHER_LAYER_ID);
       overlayHost.setVisible(WEATHER_LAYER_ID, false);
-      if (_layers.length) startLoop();
+      if (_view === 'radar' && _layers.length) startLoop();
     },
 
     disable() {
@@ -219,14 +253,55 @@ export function createWeatherLayer({ source, overlayHost } = {}) {
       overlayHost.setVisible(WEATHER_LAYER_ID, false);
     },
 
+    setParams(params = {}) {
+      if (!Object.hasOwn(params, 'view')) return true;
+      const next = normalizeWeatherView(params.view);
+      if (!next) return false;
+      if (next === _view) return true;
+      _view = next;
+      _signature = '';
+      if (_enabled && _viewer) void layer.update();
+      return true;
+    },
+
+    getParams() {
+      return { view: _view };
+    },
+
+    getRowControls() {
+      return {
+        chips: WEATHER_VIEWS.map((view) => ({
+          id: view.id,
+          label: view.label,
+          title: view.title,
+          active: _view === view.id,
+          params: { view: view.id },
+        })),
+      };
+    },
+
     async update(viewer = _viewer) {
       if (!_enabled || !viewer?.imageryLayers) return false;
+      if (_view !== 'radar') {
+        _request?.abort();
+        _request = null;
+        installGoes(_view);
+        _lastUpdate = Date.now();
+        _lastError = null;
+        return true;
+      }
       _request?.abort();
       const request = new AbortController();
       _request = request;
+      const view = _view;
       try {
         const catalog = await source.getSnapshot({ signal: request.signal });
-        if (request.signal.aborted || _request !== request || !_enabled)
+        if (
+          request.signal.aborted ||
+          _request !== request ||
+          !_enabled ||
+          _view !== view
+        )
           return false;
         installFrames(catalog);
         _lastUpdate = Date.now();
@@ -247,9 +322,11 @@ export function createWeatherLayer({ source, overlayHost } = {}) {
     },
 
     getStats() {
+      const goes = goesProducts(_view);
       return {
         count: _layers.length ? 1 : 0,
-        countLabel: _layers.length ? 'RADAR' : null,
+        countLabel: _layers.length ? (goes?.label ?? 'RADAR') : null,
+        source: goes ? 'NOAA GOES' : 'RainViewer',
         lastUpdate: _lastUpdate,
         error: _lastError,
         observedAt: _latestAt,
@@ -265,6 +342,7 @@ export function createWeatherLayer({ source, overlayHost } = {}) {
       overlayHost.clearSource(WEATHER_LAYER_ID);
       overlayHost.setVisible(WEATHER_LAYER_ID, false);
       _viewer = null;
+      _view = 'radar';
       _latestAt = null;
       _lastUpdate = null;
       _lastError = null;

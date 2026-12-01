@@ -147,6 +147,8 @@ npm run sync:homealone
 that the browser bundle imports. GEV still owns the Context overlay, demo
 engine, and chrome — not HomeAlone's dedicated-PC stack.
 
+**Windows login:** [docs/STARTUP.md](docs/STARTUP.md) is the command to add to a custom PC startup script.
+
 **macOS shortcut:** `./scripts/dev-fresh.sh` clears the Vite cache and pulls any
 configured keys straight from the Keychain. It starts keyless too.
 

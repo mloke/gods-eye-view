@@ -293,6 +293,23 @@ test('v2 codec distinguishes absent from empty and keeps canonical deterministic
   );
 });
 
+test('weather GOES view survives encode and decode and defaults to radar', () => {
+  const state = createDefaultLayerState();
+  assert.equal(state.options.weather.view, 'radar');
+  state.enabledLayerIds = ['weather'];
+  state.options.weather = { view: 'ir' };
+  const params = encodeLayerStateParams(new URLSearchParams('v=2'), state);
+  assert.match(String(params.get('lo') || ''), /v\.m\.i/);
+  const decoded = decodeLayerStateParams(params);
+  assert.equal(decoded.options.weather.view, 'ir');
+  const omitted = decodeLayerStateParams(new URLSearchParams('v=2&l=v'));
+  assert.equal(omitted.options.weather.view, 'radar');
+  const legacyWest = decodeLayerStateParams(new URLSearchParams('v=2&l=v&lo=v.m.x'));
+  assert.equal(legacyWest.options.weather.view, 'ir');
+  const legacyEast = decodeLayerStateParams(new URLSearchParams('v=2&l=v&lo=v.m.e'));
+  assert.equal(legacyEast.options.weather.view, 'vis');
+});
+
 test('SDPD report age window survives encode and decode', () => {
   const state = createDefaultLayerState();
   state.enabledLayerIds = ['sdpd-reports'];

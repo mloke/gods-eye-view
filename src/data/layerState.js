@@ -182,6 +182,27 @@ function enumOption(key, token, defaultValue, values, codes) {
   });
 }
 
+function normalizeWeatherViewOption(value) {
+  if (value === 'radar' || value === 'vis' || value === 'ir') return value;
+  if (value === 'goes-east-vis' || value === 'goes-west-vis') return 'vis';
+  if (value === 'goes-east-ir' || value === 'goes-west-ir') return 'ir';
+  return null;
+}
+
+function encodeWeatherViewOption(value) {
+  if (value === 'radar') return 'r';
+  if (value === 'vis') return 's';
+  if (value === 'ir') return 'i';
+  return null;
+}
+
+function decodeWeatherViewOption(value) {
+  if (value === 'r') return 'radar';
+  if (value === 's' || value === 'e' || value === 'w') return 'vis';
+  if (value === 'i' || value === 'x') return 'ir';
+  return null;
+}
+
 function integerOption(key, token, defaultValue) {
   return Object.freeze({
     key,
@@ -251,6 +272,16 @@ const OPTION_GROUPS = Object.freeze({
     booleanOption('autoHop', 'a', false),
   ]),
   'sdpd-reports': Object.freeze([integerOption('windowDays', 'w', 7)]),
+  weather: Object.freeze([
+    Object.freeze({
+      key: 'view',
+      token: 'm',
+      defaultValue: 'radar',
+      normalize: normalizeWeatherViewOption,
+      encode: encodeWeatherViewOption,
+      decode: decodeWeatherViewOption,
+    }),
+  ]),
   radio: Object.freeze([
     Object.freeze({
       key: 'filter',
@@ -413,7 +444,12 @@ export const LAYER_STATE_REGISTRY = Object.freeze([
   }),
   Object.freeze({ id: 'traffic', token: 't', disposition: 'enabled-only' }),
   Object.freeze({ id: 'transit', token: 'j', disposition: 'enabled-only' }),
-  Object.freeze({ id: 'weather', token: 'v', disposition: 'enabled-only' }),
+  Object.freeze({
+    id: 'weather',
+    token: 'v',
+    disposition: 'enabled+options',
+    optionOwner: 'weather',
+  }),
 ]);
 
 export const REGISTERED_LAYER_IDS = Object.freeze(

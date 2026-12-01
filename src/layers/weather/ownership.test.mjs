@@ -101,6 +101,49 @@ test('radar frames stay loaded and only one frame is visible', async () => {
   }
 });
 
+test('GOES view installs both satellite disks and does not fetch radar', async () => {
+  let calls = 0;
+  const h = harness({
+    getSnapshot() {
+      calls += 1;
+      throw new Error('radar should not load');
+    },
+  });
+  try {
+    assert.equal(h.layer.setParams({ view: 'goes-east-ir' }), true);
+    assert.equal(h.layer.getParams().view, 'ir');
+    assert.equal(h.layer.setParams({ view: 'not-a-view' }), false);
+    assert.equal(await h.layer.update(h.viewer), true);
+    assert.equal(calls, 0);
+    assert.equal(h.imagery.length, 2);
+    assert.equal(h.imagery.every((layer) => layer.show && layer.alpha === 1), true);
+    const urls = h.imagery.map((layer) =>
+      String(layer.provider?.url || layer.provider?._resource?.url || ''),
+    );
+    assert.match(
+      urls[0],
+      /^https:\/\/mesonet\.agron\.iastate\.edu\/cache\/tile\.py\/1\.0\.0\/goes-west-ir-4km\/\{z\}\/\{x\}\/\{y\}\.png\?v=\d+$/,
+    );
+    assert.match(
+      urls[1],
+      /^https:\/\/mesonet\.agron\.iastate\.edu\/cache\/tile\.py\/1\.0\.0\/goes-east-ir-4km\/\{z\}\/\{x\}\/\{y\}\.png\?v=\d+$/,
+    );
+    assert.equal(h.layer.getStats().count, 1);
+    assert.equal(h.layer.getStats().countLabel, 'IR');
+    assert.equal(h.layer.getStats().source, 'NOAA GOES');
+    const chips = h.layer.getRowControls().chips;
+    assert.deepEqual(
+      chips.map((chip) => chip.id),
+      ['radar', 'vis', 'ir'],
+    );
+    assert.equal(chips.find((chip) => chip.id === 'ir').active, true);
+    assert.equal(chips.find((chip) => chip.id === 'radar').active, false);
+    assert.deepEqual(h.layer.getParams(), { view: 'ir' });
+  } finally {
+    h.layer.destroy(h.viewer);
+  }
+});
+
 test('two weather displays own separate radar imagery and destruction', async () => {
   const a = harness({ getSnapshot: async () => catalog('/v2/radar/one') });
   const b = harness({ getSnapshot: async () => catalog('/v2/radar/two') });
